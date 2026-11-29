@@ -12,7 +12,7 @@ from conftest import FakeChatClient
 from persona import actor, critic
 from persona.config import DEFAULT_RPM, Settings, load_settings, rpm_for_model
 from persona.critic import EVALUATION_RESPONSE_FORMAT, Evaluation, EvaluationError, parse_evaluation
-from persona.llm import EmptyResponseError, LLMClient, QuotaExceededError
+from persona.llm import EmptyResponseError, LLMClient, QuotaExceededError, ServiceUnavailableError
 from persona.prompts import ACTOR_SYSTEM, CRITIC_SYSTEM, STYLE_RULES
 from persona.sources import load_sources
 
@@ -218,7 +218,7 @@ def test_429_is_retried_once_after_suggested_delay():
 
     assert result.text == "done" and len(sdk.kwargs) == 2
     assert clock.sleeps == [17.0]
-    assert result.meta.rate_limit_retries == 1 and result.meta.wait_ms == 17000
+    assert (result.meta.retries, result.meta.retry_reason, result.meta.wait_ms) == (1, "429", 17000)
     assert result.meta.latency_ms == 250 and result.meta.prompt_tokens == 11
 
 
@@ -226,7 +226,7 @@ def test_429_twice_raises_without_a_third_request():
     clock = FakeClock()
     sdk = FakeSDK(clock, _rate_limit({}, {"retry-after": "5"}), _rate_limit({}, {"retry-after": "5"}),
                   _completion())
-    with pytest.raises(QuotaExceededError, match="again after one retry"):
+    with pytest.raises(QuotaExceededError, match="429 from gemini-4-hydrogen after one 429 retry"):
         _client(clock, sdk).chat(model="gemini-4-hydrogen", messages=MSG)
     assert len(sdk.kwargs) == 2
 
@@ -242,6 +242,55 @@ def test_429_daily_quota_or_long_delay_is_not_retried(error):
     clock = FakeClock()
     sdk = FakeSDK(clock, error, _completion())
     with pytest.raises(QuotaExceededError, match="not retried"):
+        _client(clock, sdk).chat(model="gemini-4-hydrogen", messages=MSG)
+    assert len(sdk.kwargs) == 1 and clock.sleeps == []
+
+
+def _status_error(code: int) -> openai.APIStatusError:
+    response = httpx2.Response(code, request=httpx2.Request("POST", "https://example.invalid/chat"))
+    cls = openai.InternalServerError if code >= 500 else openai.APIStatusError
+    return cls(f"Error code: {code}", response=response, body=None)
+
+
+def test_503_is_retried_once_after_fixed_delay_and_pacing():
+    clock = FakeClock()
+    sdk = FakeSDK(clock, _status_error(503), _completion("done"))
+    result = _client(clock, sdk).chat(model="gemini-4-hydrogen", messages=MSG)
+
+    assert result.text == "done" and len(sdk.kwargs) == 2
+    # 8 s fixed wait, then pacing tops it up to the 12 s slot (the failed request may count toward RPM).
+    assert clock.sleeps == [8.0, pytest.approx(3.75)]
+    assert (result.meta.retries, result.meta.retry_reason, result.meta.wait_ms) == (1, "503", 11750)
+
+
+def test_503_twice_raises_without_a_third_request():
+    clock = FakeClock()
+    sdk = FakeSDK(clock, _status_error(503), _status_error(503), _completion())
+    with pytest.raises(ServiceUnavailableError, match="503 from gemini-4-hydrogen after one 503 retry"):
+        _client(clock, sdk).chat(model="gemini-4-hydrogen", messages=MSG)
+    assert len(sdk.kwargs) == 2
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        (_status_error(503), _rate_limit({}, {"retry-after": "1"}), QuotaExceededError),
+        (_rate_limit({}, {"retry-after": "1"}), _status_error(503), ServiceUnavailableError),
+    ],
+)
+def test_retry_budget_is_shared_between_429_and_503(first, second, expected):
+    clock = FakeClock()
+    sdk = FakeSDK(clock, first, second, _completion())
+    with pytest.raises(expected):
+        _client(clock, sdk).chat(model="gemini-4-hydrogen", messages=MSG)
+    assert len(sdk.kwargs) == 2
+
+
+@pytest.mark.parametrize("code", [400, 500, 502])
+def test_other_status_codes_are_not_retried(code):
+    clock = FakeClock()
+    sdk = FakeSDK(clock, _status_error(code), _completion())
+    with pytest.raises(openai.APIStatusError):
         _client(clock, sdk).chat(model="gemini-4-hydrogen", messages=MSG)
     assert len(sdk.kwargs) == 1 and clock.sleeps == []
 

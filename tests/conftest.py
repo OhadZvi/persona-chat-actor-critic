@@ -92,5 +92,5 @@ class FakeChatClient:
     def chat(self, **kwargs: Any) -> ChatResult:
         self.calls.append(kwargs)
         meta = CallMeta(model=kwargs["model"], reasoning_effort=kwargs.get("reasoning_effort"),
-                        latency_ms=5, wait_ms=0, rate_limit_retries=0)
+                        latency_ms=5, wait_ms=0, retries=0, retry_reason=None)
         return ChatResult(text=self.texts.pop(0), meta=meta)

@@ -46,7 +46,9 @@ Then set `LLM_API_KEY` in `.env`. The other variables have working defaults:
 
 Requests are paced per model from `persona/config.py` `KNOWN_MODEL_RPM` (free tier, Nov 2026:
 `gemini-4-hydrogen` 5 RPM / 20 RPD, `gemini-3.5-flash-lite` 15 RPM / 500 RPD; both 250K TPM).
-A 429 is retried at most once, after the server-suggested delay (capped at 60 s). A daily-quota 429 is never retried.
+Each LLM call is retried **at most once**: after a 429, following the server-suggested delay (capped at 60 s;
+a daily-quota 429 is never retried), or after a 503 (server overloaded), following a fixed 8 s wait.
+Any other error, or a second failure, ends the turn as ERROR. Retries appear in the audit log as `retries` / `retry_reason`.
 
 ## Run
 

@@ -26,6 +26,8 @@ DEFAULT_RPM = 5
 
 # Upper bound on the server-suggested wait before the single 429 retry.
 MAX_RETRY_DELAY_S = 60.0
+# Fixed wait before the single 503 (server overloaded) retry; 503s carry no suggested delay.
+UNAVAILABLE_RETRY_DELAY_S = 8.0
 # Per-request HTTP timeout.
 REQUEST_TIMEOUT_S = 90.0
 

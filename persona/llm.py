@@ -2,7 +2,8 @@
 
 It does exactly three things on top of the SDK:
   1. per-model pacing so we stay under the free-tier RPM,
-  2. at most ONE retry on HTTP 429, after the server-suggested delay (bounded),
+  2. at most ONE retry per call, shared by HTTP 429 (after the server-suggested delay, bounded;
+     never for a daily quota) and HTTP 503 (after a fixed UNAVAILABLE_RETRY_DELAY_S),
   3. latency measurement for the audit log.
 The SDK's own retries are disabled (max_retries=0) so that the retry budget is explicit here.
 """
@@ -16,13 +17,22 @@ from typing import Any, Callable, Protocol
 
 import openai
 
-from persona.config import MAX_RETRY_DELAY_S, REQUEST_TIMEOUT_S, Settings
+from persona.config import (
+    MAX_RETRY_DELAY_S,
+    REQUEST_TIMEOUT_S,
+    UNAVAILABLE_RETRY_DELAY_S,
+    Settings,
+)
 
 Message = dict[str, str]
 
 
 class QuotaExceededError(RuntimeError):
     """A 429 that we did not (or could no longer) retry. Always a technical error."""
+
+
+class ServiceUnavailableError(RuntimeError):
+    """HTTP 503 again after the single retry. Always a technical error."""
 
 
 class EmptyResponseError(RuntimeError):
@@ -35,7 +45,8 @@ class CallMeta:
     reasoning_effort: str | None
     latency_ms: int  # duration of the successful request only
     wait_ms: int  # time spent in pacing and retry sleeps (excluded from latency)
-    rate_limit_retries: int
+    retries: int  # 0 or 1: at most one retry per call
+    retry_reason: str | None  # "429" | "503" | None
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
 
@@ -128,6 +139,18 @@ class LLMClient:
         response = self._sdk.chat.completions.create(**kwargs)
         return response, self._clock() - start
 
+    def _rate_limit_delay(self, model: str, error: openai.RateLimitError) -> float:
+        """Wait before the single 429 retry, or raise QuotaExceededError if a retry can't help."""
+        delay = suggested_retry_delay(error)
+        if delay is None:
+            delay = self.min_interval_s(model)
+        if is_daily_quota(error) or delay > MAX_RETRY_DELAY_S:
+            raise QuotaExceededError(
+                f"429 from {model}, not retried (daily quota or suggested wait {delay:.0f}s "
+                f"> {MAX_RETRY_DELAY_S:.0f}s): {error.message}"
+            ) from error
+        return delay
+
     def chat(
         self,
         *,
@@ -143,27 +166,34 @@ class LLMClient:
             kwargs["response_format"] = response_format
 
         waited = self._pace(model)
-        retries = 0
+        retry_reason: str | None = None
         try:
             response, elapsed = self._request(model, kwargs)
-        except openai.RateLimitError as first:
-            delay = suggested_retry_delay(first)
-            if delay is None:
-                delay = self.min_interval_s(model)
-            if is_daily_quota(first) or delay > MAX_RETRY_DELAY_S:
-                raise QuotaExceededError(
-                    f"429 from {model}, not retried (daily quota or suggested wait {delay:.0f}s "
-                    f"> {MAX_RETRY_DELAY_S:.0f}s): {first.message}"
-                ) from first
+        except openai.APIStatusError as first:
+            # The ONE retry budget for this call, shared by 429 and 503. Anything else: no retry.
+            if isinstance(first, openai.RateLimitError):
+                delay = self._rate_limit_delay(model, first)  # raises if not worth retrying
+                retry_reason = "429"
+            elif first.status_code == 503:
+                delay = UNAVAILABLE_RETRY_DELAY_S  # a 503 carries no suggested delay
+                retry_reason = "503"
+            else:
+                raise
             self._sleep(delay)
-            waited += delay
-            retries = 1
+            waited += delay + self._pace(model)  # the failed request may still count toward RPM
             try:
                 response, elapsed = self._request(model, kwargs)
             except openai.RateLimitError as second:
                 raise QuotaExceededError(
-                    f"429 from {model} again after one retry ({delay:.0f}s): {second.message}"
+                    f"429 from {model} after one {retry_reason} retry ({delay:.0f}s): {second.message}"
                 ) from second
+            except openai.APIStatusError as second:
+                if second.status_code == 503:
+                    raise ServiceUnavailableError(
+                        f"503 from {model} after one {retry_reason} retry ({delay:.0f}s): "
+                        f"{second.message}"
+                    ) from second
+                raise
 
         text = response.choices[0].message.content if response.choices else None
         if not text or not text.strip():
@@ -176,7 +206,8 @@ class LLMClient:
             reasoning_effort=reasoning_effort,
             latency_ms=round(elapsed * 1000),
             wait_ms=round(waited * 1000),
-            rate_limit_retries=retries,
+            retries=0 if retry_reason is None else 1,
+            retry_reason=retry_reason,
             prompt_tokens=getattr(usage, "prompt_tokens", None),
             completion_tokens=getattr(usage, "completion_tokens", None),
         )
