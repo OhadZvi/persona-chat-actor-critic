@@ -52,13 +52,31 @@ Any other error, or a second failure, ends the turn as ERROR. Retries appear in 
 
 ## Run
 
+### Chat UI
+
+```bash
+uv run python app.py              # or, inside the activated venv: python app.py
+```
+
+Open http://127.0.0.1:7860 (local only). The chat is in Hebrew and rendered right to left.
+
+- The chat shows only your questions and what was actually delivered: the approved answer, or the Hebrew
+  "no approved answer within the attempt limit" / technical-error notice.
+- Drafts, Critic decisions and feedback never appear in the chat. Each question's full audit entry is appended to
+  `logs/chat_<timestamp>_<id>.json` (one file per browser session). The collapsed **audit log** panel under the chat
+  shows the last question's entry, for review and screenshots.
+- The status line under the chat shows the end status, attempts used and total time.
+- Requests are handled one at a time, so the shared client can pace calls per model.
+
+### Tests
+
 ```bash
 uv run pytest                     # or, inside the activated venv: pytest
 ```
 
 The tests use fake Actor/Critic/LLM clients and block all network access.
 
-*Not built yet:* the chat UI (`python app.py`) and the scenario runner (`python scenarios/run_scenarios.py`).
+*Not built yet:* the scenario runner (`python scenarios/run_scenarios.py`).
 
 ## Design decisions
 
