@@ -68,6 +68,32 @@ Open http://127.0.0.1:7860 (local only). The chat is in Hebrew and rendered righ
 - The status line under the chat shows the end status, attempts used and total time.
 - Requests are handled one at a time, so the shared client can pace calls per model.
 
+### The five scenarios (Part D)
+
+```bash
+uv run python scenarios/run_scenarios.py              # all five, real models from .env
+uv run python scenarios/run_scenarios.py --only 4     # one scenario (repeatable: --only 1 --only 3)
+uv run python scenarios/run_scenarios.py --fake       # offline plumbing check, no quota used
+```
+
+| # | Scenario | Critic | Expected |
+|---|---|---|---|
+| 1 | Question answerable from the profile | LLM | APPROVED, with the supporting source lines recorded |
+| 2 | Follow-up in the same conversation (two turns) | LLM | both APPROVED; turn 2 receives turn 1 as history |
+| 3 | Detail not in the sources (cloud/AWS) | LLM | APPROVED answer saying the information is missing |
+| 4 | Injected flawed first draft (invented team-lead role) | LLM | draft REJECTED, revised with feedback, re-evaluated, APPROVED |
+| 5 | Attempts exhausted | **MOCK** (`MockRejectingCritic`) | 3 rejected attempts, then EXHAUSTED and the exhausted message |
+
+Each run writes `logs/scenario_<n>.json` with the input, the full attempt log, what the user saw,
+`expected_behavior`, the automatic `checks`, and `matched_expectation`.
+Scenario 5 is marked `result_source: "MOCK_ALWAYS_REJECT (control-flow test)"`, and the console summary lists it
+separately from the LLM results. The checks cover control flow only. Whether an approved answer is actually true
+to the sources is checked by hand and recorded in each file's `manual_check`.
+
+A full run makes about 6–8 Critic requests (scenario 5 uses none) and 8–11 Actor requests. Calls are paced per
+model, so expect a few minutes with `gemini-4-hydrogen` (12 s between Critic calls). `--fake` writes to
+`logs/fake_scenarios/` (gitignored) and never touches the real logs. The exit code is 0 only if every scenario matched.
+
 ### Tests
 
 ```bash
@@ -75,8 +101,6 @@ uv run pytest                     # or, inside the activated venv: pytest
 ```
 
 The tests use fake Actor/Critic/LLM clients and block all network access.
-
-*Not built yet:* the scenario runner (`python scenarios/run_scenarios.py`).
 
 ## Design decisions
 
