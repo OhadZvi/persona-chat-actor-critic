@@ -5,10 +5,12 @@ person described in `me/linkedin.txt` and `me/summary.txt`. For every question a
 and a separate **Critic** LLM call evaluates it, returning a Pydantic-validated `Evaluation`.
 An approved draft is shown to the user. A rejected draft goes back to the Actor with the Critic's feedback,
 up to 3 attempts in total. Any technical failure ends the turn with an error message.
+See [docs/architecture.md](docs/architecture.md) for the flow diagram.
 
 ## Requirements
 
-- Python **3.11+** (developed and tested on **3.12**, pinned in `.python-version`)
+- Python **3.11+**. Developed on **3.12** (pinned in `.python-version`). The test suite also passes on **3.11**,
+  installed through the plain pip path from `requirements.txt`.
 - A Google Gemini API key (free tier): https://aistudio.google.com/apikey
 
 ## Install
