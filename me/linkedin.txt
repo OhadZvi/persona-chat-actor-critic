@@ -1,0 +1,76 @@
+*** SAMPLE PROFILE – FICTIONAL ***
+This profile was written for Assignment 1 (AI Systems, Reichman University).
+The person, companies and projects below are invented. Any resemblance to real people is coincidental.
+
+====================================================================
+Daniel Segal
+Computer Science Student at Reichman University | Backend & Data | Python, Go
+Herzliya, Tel Aviv District, Israel
+====================================================================
+
+ABOUT
+Second-year B.Sc. Computer Science student at the Efi Arazi School of Computer Science, Reichman University.
+I like building backend systems that are boring in production: well-tested, observable, and easy to change.
+Alongside my studies I work part-time as a backend developer at a logistics startup, and I spend my free
+weekends at hackathons. Currently looking for a summer 2027 internship in backend or data engineering.
+
+EXPERIENCE
+
+Backend Developer (Student, part-time)
+Routely – last-mile delivery optimization startup, Tel Aviv
+Mar 2026 – Present (~20 hours/week)
+- Built a Python (FastAPI) service that assigns delivery windows to orders; it handles about 12,000 orders per day.
+- Moved the nightly route-export job from cron scripts to a queue-based worker (Redis + RQ), cutting failed exports from roughly 1 in 15 nights to zero over the following three months.
+- Wrote the team's first integration test suite with pytest and Docker Compose; test coverage on the orders service went from 31% to 74%.
+- Tech: Python, FastAPI, PostgreSQL, Redis, Docker, GitHub Actions.
+
+Operations & Data Coordinator
+Israel Defense Forces – mandatory service
+Jul 2021 – Mar 2024
+- Maintained Excel- and SQL-based reports used by a logistics unit for weekly equipment planning.
+- Automated a manual weekly report with Python scripts, saving about 6 hours of work per week.
+- Released with the rank of Staff Sergeant.
+
+Math Tutor (freelance)
+Self-employed, Ra'anana
+Sep 2024 – Jun 2025
+- Tutored high-school students for the 5-unit mathematics matriculation exam (bagrut), 6–8 students per week.
+
+EDUCATION
+
+Reichman University – Efi Arazi School of Computer Science
+B.Sc. in Computer Science, Oct 2025 – expected Jul 2028
+Relevant courses: Data Structures, Algorithms, Operating Systems, Databases, Linear Algebra, Probability, AI Systems.
+
+Ostrovsky High School, Ra'anana
+Matriculation with majors in Mathematics (5 units), Physics (5 units) and Computer Science (5 units), 2021.
+
+PROJECTS
+
+ShiftSwap – Hackathon project (2nd place, ReichmanHack, April 2026)
+- A web app that lets student-workers post and trade shifts with coworkers, with manager approval.
+- Built in 36 hours with two teammates; I wrote the backend (Go + PostgreSQL) and the matching logic.
+
+Mini-Shell – Operating Systems course project (2026)
+- A Unix shell in C supporting pipes, I/O redirection, background jobs and signal handling.
+
+Bus Delay Tracker – personal project (2025)
+- Python scraper and dashboard that logs real-time arrival data for three Ra'anana–Herzliya bus lines
+  and shows average delay by hour of day. Built with pandas and Streamlit.
+
+SKILLS
+Languages: Python, Go, C, SQL, JavaScript (basic)
+Backend: FastAPI, REST API design, PostgreSQL, Redis, message queues
+Tools: Git, Docker, Docker Compose, GitHub Actions, Linux, pytest
+Data: pandas, Streamlit, Excel
+
+LICENSES & CERTIFICATIONS
+Google Data Analytics Professional Certificate – Coursera, issued Aug 2024
+
+LANGUAGES
+Hebrew – Native
+English – Full professional proficiency
+Russian – Limited working proficiency (spoken at home)
+
+VOLUNTEERING
+Mentor, "Code for the Periphery" (fictional program) – weekly online Python sessions for middle-school students, Nov 2025 – Present
