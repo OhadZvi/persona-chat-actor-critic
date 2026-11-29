@@ -1,4 +1,13 @@
 .DS_Store
 CLAUDE.md
 .env
-docs/
+
+docs/assignment.docx
+docs/lecture_2.pptx
+
+.venv/
+__pycache__/
+.pytest_cache/
+
+logs/*
+!logs/scenario_*.json

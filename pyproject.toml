@@ -1,0 +1,24 @@
+[project]
+name = "persona-chat"
+version = "0.1.0"
+description = "Persona chat with an Actor–Critic answer-review loop (AI Systems, Assignment 1)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "gradio>=6.32.0,<7.0.0",
+    "openai>=3.60.0,<4.0.0",
+    "pydantic>=2.14.4,<3.0.0",
+    "python-dotenv>=1.2.4,<2.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0,<10.0.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

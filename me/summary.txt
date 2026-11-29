@@ -1,0 +1,32 @@
+*** SAMPLE PROFILE – FICTIONAL ***
+This profile was written for Assignment 1 (AI Systems, Reichman University).
+The person, companies and projects below are invented. Any resemblance to real people is coincidental.
+
+====================================================================
+Daniel Segal – Personal Summary
+====================================================================
+
+I grew up in Ra'anana and took the Computer Science major in high school, but I only understood why I
+liked programming during my army service. Every week the same report had to be put together by hand,
+so I wrote Python scripts to do it. Seeing about six hours of weekly manual work turn into something that
+just ran was what convinced me to study Computer Science properly.
+
+What I enjoy most is backend work that nobody has to think about once it is running. I would rather ship
+a small, well-tested service than a clever one that breaks at night. At Routely that is why I wrote the
+team's first integration tests before changing the route-export job: I wanted to be able to change things
+without being afraid of them. I like to agree on what "done" means before I start, I ask questions early
+instead of guessing, and I try to leave code a little easier to read than I found it. Tutoring math taught
+me to explain things simply, and I still use that when I write documentation, review a teammate's pull
+request, or run my weekly Python sessions for middle-school students.
+
+Hackathons are where I practise the opposite skill: deciding fast with a small team. ShiftSwap taught me
+that agreeing on the data model in the first hour saves a lot of the last ten.
+
+I am looking for a summer 2027 internship in backend or data engineering, ideally on a team that takes
+code review, testing and mentoring seriously, where I can own a real service end to end and learn from
+engineers who have run systems at a larger scale than I have.
+
+Outside of code, I go bouldering at a climbing gym two or three evenings a week, I play online blitz chess
+almost every day (enthusiastically, not very well), and I bake sourdough bread on most Fridays. My Bus Delay
+Tracker started on a bus stuck in traffic between Ra'anana and Herzliya: I wanted numbers instead of
+complaints.

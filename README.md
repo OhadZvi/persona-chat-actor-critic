@@ -1,0 +1,81 @@
+# Persona Chat with an Actor–Critic review loop
+
+AI Systems, Assignment 1. A local Gradio chat that answers questions in Hebrew *as* the (fictional, sample)
+person described in `me/linkedin.txt` and `me/summary.txt`. For every question an **Actor** LLM call writes a draft
+and a separate **Critic** LLM call evaluates it, returning a Pydantic-validated `Evaluation`.
+An approved draft is shown to the user. A rejected draft goes back to the Actor with the Critic's feedback,
+up to 3 attempts in total. Any technical failure ends the turn with an error message.
+
+## Requirements
+
+- Python **3.11+** (developed and tested on **3.12**, pinned in `.python-version`)
+- A Google Gemini API key (free tier): https://aistudio.google.com/apikey
+
+## Install
+
+### Option A: uv (recommended)
+
+```bash
+uv sync                 # creates .venv with the exact versions in uv.lock (incl. pytest)
+```
+
+### Option B: plain venv + pip
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt    # generated from uv.lock, same pinned versions
+```
+
+## Configure
+
+```bash
+cp .env.example .env
+```
+
+Then set `LLM_API_KEY` in `.env`. The other variables have working defaults:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_BASE_URL` | Gemini OpenAI-compatible endpoint | Any OpenAI-compatible endpoint works |
+| `ACTOR_MODEL` | `gemini-3.5-flash-lite` | Model that writes answers |
+| `CRITIC_MODEL` | `gemini-4-hydrogen` | Model that evaluates answers |
+| `ACTOR_REASONING_EFFORT` | *(empty = not sent)* | OpenAI-compat `reasoning_effort` for the Actor |
+| `CRITIC_REASONING_EFFORT` | `low` | Same, for the Critic |
+| `ACTOR_RPM` / `CRITIC_RPM` | *(empty)* | RPM override for models not in `KNOWN_MODEL_RPM` |
+
+Requests are paced per model from `persona/config.py` `KNOWN_MODEL_RPM` (free tier, Nov 2026:
+`gemini-4-hydrogen` 5 RPM / 20 RPD, `gemini-3.5-flash-lite` 15 RPM / 500 RPD; both 250K TPM).
+A 429 is retried at most once, after the server-suggested delay (capped at 60 s). A daily-quota 429 is never retried.
+
+## Run
+
+```bash
+uv run pytest                     # or, inside the activated venv: pytest
+```
+
+The tests use fake Actor/Critic/LLM clients and block all network access.
+
+*Not built yet:* the chat UI (`python app.py`) and the scenario runner (`python scenarios/run_scenarios.py`).
+
+## Models and settings used
+
+The models and reasoning-effort settings come from `.env` and are recorded in every audit-log entry (`models`),
+together with each call's latency. The final values used for the submitted scenario logs will be listed here.
+
+## Project layout
+
+```
+persona/config.py     env settings, MAX_ATTEMPTS = 3, per-model RPM table
+persona/llm.py        OpenAI-SDK wrapper: pacing, one bounded 429 retry, latency
+persona/sources.py    loads me/*.txt (line-numbered for traceable citations)
+persona/prompts.py    ACTOR_SYSTEM, CRITIC_SYSTEM and message builders
+persona/actor.py      generate(): one Actor call
+persona/critic.py     Evaluation (Pydantic), evaluate(), MockRejectingCritic
+persona/loop.py       run_turn(): the Actor–Critic loop, APPROVED / EXHAUSTED / ERROR
+persona/audit_log.py  JSON audit-log writer
+tests/                pytest suite (no network)
+```
+
+Dependencies are managed with uv. After any change, regenerate `requirements.txt` with:
+`uv export --format requirements-txt --no-hashes --no-emit-project -o requirements.txt`
