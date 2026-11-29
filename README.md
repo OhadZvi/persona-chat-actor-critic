@@ -58,6 +58,21 @@ The tests use fake Actor/Critic/LLM clients and block all network access.
 
 *Not built yet:* the chat UI (`python app.py`) and the scenario runner (`python scenarios/run_scenarios.py`).
 
+## Design decisions
+
+- **Two histories.** The history sent to the Actor and Critic holds only user questions and **approved** answers.
+  A turn that ends EXHAUSTED or ERROR is left out of it, so a refusal or error notice never becomes something
+  "the person said", and a follow-up can't build on an answer that was never approved.
+  The chat UI still shows that turn: the user's question followed by the Hebrew end message
+  (`TurnResult.display_turn`), so the visible conversation stays honest about what happened.
+- **Strict evaluator parsing, with one exception.** If the Critic's whole output is wrapped in a single
+  outer ```` ```json ```` fence, that fence is removed before `Evaluation.model_validate_json`, and the attempt is logged
+  with `fence_stripped: true`. Nothing else is cleaned up. Text outside the fence, a bare ```` ``` ```` fence,
+  a nested fence, a string `"true"`, a missing or blank field, or an extra field are all technical errors (ERROR), never approval.
+- **Source references are internal.** Sources are sent to both models with `file:line |` prefixes so that the
+  Critic can cite the supporting line (see `evaluation.feedback` in the audit log). The Actor is told never to
+  repeat those references in user-facing answers.
+
 ## Models and settings used
 
 The models and reasoning-effort settings come from `.env` and are recorded in every audit-log entry (`models`),

@@ -70,7 +70,8 @@ class FakeCritic:
         raw = out if isinstance(out, str) else json.dumps(
             {"is_acceptable": out[0], "feedback": out[1]}, ensure_ascii=False
         )
-        return CriticResult(evaluation=parse_evaluation(raw), raw=raw)
+        evaluation, fence_stripped = parse_evaluation(raw)
+        return CriticResult(evaluation=evaluation, raw=raw, fence_stripped=fence_stripped)
 
 
 def accept(feedback: str = "נתמך ב-linkedin.txt:2") -> tuple[bool, str]:

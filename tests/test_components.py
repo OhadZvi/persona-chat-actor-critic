@@ -80,9 +80,18 @@ def test_critic_system_spells_out_criteria_and_style():
     assert STYLE_RULES in ACTOR_SYSTEM
 
 
+def test_actor_system_forbids_showing_source_references():
+    assert "Never write them, file names, or line numbers in your answer" in ACTOR_SYSTEM
+
+
 def test_parse_evaluation_valid_and_invalid():
-    assert parse_evaluation('{"is_acceptable": true, "feedback": " ok "}') == Evaluation(
-        is_acceptable=True, feedback="ok"
+    assert parse_evaluation('{"is_acceptable": true, "feedback": " ok "}') == (
+        Evaluation(is_acceptable=True, feedback="ok"),
+        False,
+    )
+    assert parse_evaluation('  ```JSON\n{"is_acceptable": false, "feedback": "fix X"}\n```  ') == (
+        Evaluation(is_acceptable=False, feedback="fix X"),
+        True,
     )
     with pytest.raises(EvaluationError) as info:
         parse_evaluation('{"is_acceptable": true, "feedback": "x", "score": 9}')

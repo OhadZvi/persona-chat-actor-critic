@@ -42,9 +42,17 @@ ERROR_EVALUATION_MESSAGE = (
 
 @dataclass
 class TurnResult:
+    """Two histories on purpose:
+    - `history` is what the LLMs see next time: user questions + APPROVED answers only.
+      EXHAUSTED/ERROR turns are left out, so a refusal or error text never becomes "something I said".
+    - `display_turn` is what the chat UI appends for every turn, whatever the status:
+      the user's question and the message shown (approved answer, or the exhausted/error notice).
+    """
+
     status: Status
     shown_to_user: str  # the approved answer, or the Hebrew exhausted/error message
-    history: list[Message]  # conversation history to use for the next question
+    history: list[Message]  # LLM conversation history to use for the next question
+    display_turn: list[Message]  # [user question, shown message] for the visible chat
     audit: dict[str, Any] = field(default_factory=dict)
 
 
@@ -71,7 +79,8 @@ def run_turn(
     """Generate -> evaluate -> (approve | revise with feedback | stop). The counter is local to this call.
 
     `history` holds only user questions and approved answers; it is never mutated. On APPROVED the
-    returned history has the new question/answer pair appended; otherwise it is returned unchanged.
+    returned history has the new question/answer pair appended; otherwise it is returned unchanged
+    (see TurnResult for how the UI still shows EXHAUSTED/ERROR turns).
     """
     started = time.perf_counter()
     audit: dict[str, Any] = {
@@ -89,13 +98,24 @@ def run_turn(
         audit["end_status"] = status.value
         audit["final_shown_to_user"] = shown
         audit["total_duration_ms"] = round((time.perf_counter() - started) * 1000)
-        return TurnResult(status=status, shown_to_user=shown, history=new_history, audit=audit)
+        display_turn = [
+            {"role": "user", "content": question},
+            {"role": "assistant", "content": shown},
+        ]
+        return TurnResult(
+            status=status,
+            shown_to_user=shown,
+            history=new_history,
+            display_turn=display_turn,
+            audit=audit,
+        )
 
     def fail(attempt: dict[str, Any], stage: str, exc: Exception) -> TurnResult:
         attempt["evaluation_completed"] = False
         attempt["error"] = f"{stage} failed: {type(exc).__name__}: {exc}"
         if isinstance(exc, EvaluationError):
             attempt["raw_evaluator_output"] = exc.raw
+            attempt["fence_stripped"] = exc.fence_stripped
             attempt["critic_call"] = exc.meta.to_dict() if exc.meta else None
         return finish(Status.ERROR, _error_message(exc), list(history))
 
@@ -143,6 +163,7 @@ def run_turn(
 
         attempt["evaluation_completed"] = True
         attempt["evaluation"] = evaluation.model_dump()
+        attempt["fence_stripped"] = critic_result.fence_stripped
         attempt["critic_call"] = critic_result.meta.to_dict() if critic_result.meta else None
 
         # 3. Branch on the validated boolean only.

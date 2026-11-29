@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from functools import partial
 from typing import Annotated, Any, Protocol
@@ -38,17 +39,21 @@ EVALUATION_RESPONSE_FORMAT: dict[str, Any] = {
 class EvaluationError(ValueError):
     """The Critic's output could not be parsed/validated as Evaluation. Never an approval."""
 
-    def __init__(self, message: str, raw: str, meta: CallMeta | None = None) -> None:
+    def __init__(
+        self, message: str, raw: str, meta: CallMeta | None = None, fence_stripped: bool = False
+    ) -> None:
         super().__init__(message)
         self.raw = raw
         self.meta = meta
+        self.fence_stripped = fence_stripped
 
 
 @dataclass(frozen=True)
 class CriticResult:
     evaluation: Evaluation
-    raw: str
+    raw: str  # exactly what the model returned (before any fence stripping)
     meta: CallMeta | None = None  # None for fakes and the mock
+    fence_stripped: bool = False
 
 
 class CriticFn(Protocol):
@@ -62,15 +67,34 @@ class CriticFn(Protocol):
     ) -> CriticResult: ...
 
 
-def parse_evaluation(raw: str, meta: CallMeta | None = None) -> Evaluation:
-    """Explicit Pydantic validation of the raw model output. Raises EvaluationError on any problem."""
+# The whole output wrapped in exactly one ```json ... ``` block, with only whitespace around it.
+_JSON_FENCE = re.compile(
+    r"\A\s*```json[ \t]*\r?\n(?P<body>.*?)\r?\n[ \t]*```\s*\Z", re.DOTALL | re.IGNORECASE
+)
+
+
+def strip_json_fence(raw: str) -> tuple[str, bool]:
+    """Remove ONE outer ```json fence that wraps the entire output. Nothing else is cleaned up:
+    text outside the fence, a bare ``` fence, or a second (nested) fence still fail validation."""
+    match = _JSON_FENCE.match(raw)
+    return (match.group("body"), True) if match else (raw, False)
+
+
+def parse_evaluation(raw: str, meta: CallMeta | None = None) -> tuple[Evaluation, bool]:
+    """Explicit Pydantic validation of the model output. Returns (evaluation, fence_stripped).
+
+    Raises EvaluationError on any problem; a failure is never treated as approval.
+    """
+    text, fence_stripped = strip_json_fence(raw)
     try:
-        return Evaluation.model_validate_json(raw)
+        return Evaluation.model_validate_json(text), fence_stripped
     except ValidationError as exc:
         problems = "; ".join(
             f"{'.'.join(map(str, e['loc'])) or '<root>'}: {e['msg']}" for e in exc.errors()
         )
-        raise EvaluationError(f"Evaluator output failed validation: {problems}", raw, meta) from exc
+        raise EvaluationError(
+            f"Evaluator output failed validation: {problems}", raw, meta, fence_stripped
+        ) from exc
 
 
 def evaluate(
@@ -91,8 +115,10 @@ def evaluate(
         reasoning_effort=reasoning_effort,
         response_format=EVALUATION_RESPONSE_FORMAT,
     )
-    evaluation = parse_evaluation(result.text, result.meta)
-    return CriticResult(evaluation=evaluation, raw=result.text, meta=result.meta)
+    evaluation, fence_stripped = parse_evaluation(result.text, result.meta)
+    return CriticResult(
+        evaluation=evaluation, raw=result.text, meta=result.meta, fence_stripped=fence_stripped
+    )
 
 
 def make_critic(llm: ChatClient, settings: Settings) -> CriticFn:
@@ -134,4 +160,5 @@ class MockRejectingCritic:
             },
             ensure_ascii=False,
         )
-        return CriticResult(evaluation=parse_evaluation(raw), raw=raw, meta=None)
+        evaluation, _ = parse_evaluation(raw)
+        return CriticResult(evaluation=evaluation, raw=raw, meta=None)

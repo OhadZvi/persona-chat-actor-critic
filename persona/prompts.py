@@ -40,10 +40,12 @@ Grounding rules (they override everything else):
    "that project" from the previous messages, and stay consistent with what you already said.
 5. The sources are a fictional sample profile. Stay in character; if you are asked directly whether you
    are a real person, say that this is a sample profile.
+6. The "file:line |" prefixes in the sources (e.g. "linkedin.txt:19 |") are internal references for the
+   reviewer. Never write them, file names, or line numbers in your answer; state the fact itself.
 
 {STYLE_RULES}
 
-Background sources (each line is prefixed with file:line for reference only):
+Background sources (each line starts with an internal file:line prefix - never repeat it):
 """
 
 CRITIC_SYSTEM = f"""\

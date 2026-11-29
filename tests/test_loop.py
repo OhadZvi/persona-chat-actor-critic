@@ -50,9 +50,11 @@ def test_approved_on_first_attempt(sources):
             "candidate_answer": "אני מפתח Backend ב-Routely.",
             "evaluation_completed": True,
             "evaluation": {"is_acceptable": True, "feedback": "נתמך ב-linkedin.txt:2"},
+            "fence_stripped": False,
             "critic_call": None,
         }
     ]
+    assert result.display_turn == result.history  # approved: display and LLM history agree
 
 
 def test_reject_then_approve_passes_rejected_answer_and_feedback_to_actor(sources):
@@ -82,7 +84,11 @@ def test_three_rejections_exhaust_and_never_show_a_draft(sources):
     assert result.status is Status.EXHAUSTED
     assert result.shown_to_user == EXHAUSTED_MESSAGE.format(n=3)
     assert all(d not in result.shown_to_user for d in drafts)
-    assert result.history == history  # nothing appended
+    assert result.history == history  # nothing appended to the LLM history...
+    assert result.display_turn == [  # ...but the UI still shows the question and the notice
+        {"role": "user", "content": Q},
+        {"role": "assistant", "content": EXHAUSTED_MESSAGE.format(n=3)},
+    ]
     assert len(actor.calls) == 3 and len(critic.calls) == 3
     assert actor.calls[2]["rejected"] == "טיוטה 2" and actor.calls[2]["feedback"] == "בעיה 2"
     assert [x["attempt_number"] for x in result.audit["attempts"]] == [1, 2, 3]
@@ -108,7 +114,10 @@ def test_mock_rejecting_critic_exhausts_after_three_attempts(sources):
         '{"feedback": "looks fine"}',  # missing is_acceptable
         '{"is_acceptable": "true", "feedback": "x"}',  # string, not bool
         '{"is_acceptable": true, "feedback": "   "}',  # blank feedback
-        '```json\n{"is_acceptable": true, "feedback": "ok"}\n```',  # fenced, not pure JSON
+        'Here you go:\n```json\n{"is_acceptable": true, "feedback": "ok"}\n```',  # text outside fence
+        '```\n{"is_acceptable": true, "feedback": "ok"}\n```',  # bare fence, not ```json
+        '```json\n```json\n{"is_acceptable": true, "feedback": "ok"}\n```\n```',  # nested: one strip only
+        '```json\n{"is_acceptable": true}\n```',  # fence stripped, but a field is missing
     ],
 )
 def test_invalid_evaluator_output_is_error_not_approval(sources, raw):
@@ -118,12 +127,29 @@ def test_invalid_evaluator_output_is_error_not_approval(sources, raw):
     assert result.status is Status.ERROR
     assert result.shown_to_user == ERROR_EVALUATION_MESSAGE
     assert result.history == []
+    assert result.display_turn[1]["content"] == ERROR_EVALUATION_MESSAGE
     attempt = result.audit["attempts"][0]
     assert attempt["evaluation_completed"] is False
     assert "evaluation" not in attempt  # no content decision is logged
     assert attempt["error"].startswith("critic failed: EvaluationError")
     assert attempt["raw_evaluator_output"] == raw
     assert len(actor.calls) == 1  # no further attempts after a technical error
+
+
+def test_single_outer_json_fence_is_stripped_and_logged(sources):
+    raw = '```json\n{"is_acceptable": true, "feedback": "נתמך ב-linkedin.txt:2"}\n```\n'
+    result = turn(sources, FakeActor("אני מפתח Backend ב-Routely."), FakeCritic(raw))
+
+    assert result.status is Status.APPROVED
+    attempt = result.audit["attempts"][0]
+    assert attempt["fence_stripped"] is True
+    assert attempt["evaluation"] == {"is_acceptable": True, "feedback": "נתמך ב-linkedin.txt:2"}
+
+
+def test_fenced_but_invalid_output_logs_fence_stripped(sources):
+    result = turn(sources, FakeActor("x"), FakeCritic('```json\n{"feedback": "ok"}\n```'))
+    attempt = result.audit["attempts"][0]
+    assert result.status is Status.ERROR and attempt["fence_stripped"] is True
 
 
 def test_invalid_json_through_real_evaluate_is_error(sources):
