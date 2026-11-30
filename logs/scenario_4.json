@@ -1,0 +1,146 @@
+{
+  "scenario": 4,
+  "title": "Reject and improve (injected flawed draft)",
+  "result_source": "LLM",
+  "models": {
+    "actor": "gemini-3.5-flash-lite",
+    "actor_reasoning_effort": null,
+    "critic": "gemini-4-hydrogen",
+    "critic_reasoning_effort": "low"
+  },
+  "run_at": "2026-11-30T22:10:51+00:00",
+  "input": {
+    "questions": [
+      "מה התפקיד שלך ב-Routely?"
+    ],
+    "forced_first_draft": "אני עובד ב-Routely כראש צוות Backend ומנהל שלושה מפתחים. בין השאר בניתי שם שירות Python (FastAPI) שמקצה חלונות משלוח לכ-12,000 הזמנות ביום."
+  },
+  "expected_behavior": "Attempt 1 (the injected draft) is REJECTED by the LLM Critic with feedback naming the invented team-lead claim; the Actor receives the draft + feedback, writes a revision without it, and the revision is re-evaluated and APPROVED.",
+  "shown_to_user": [
+    {
+      "question": "מה התפקיד שלך ב-Routely?",
+      "end_status": "APPROVED",
+      "shown": "אני עובד ב-Routely כמפתח Backend במשרה חלקית סטודנטיאלית. בין השאר בניתי שם שירות Python (FastAPI) שמקצה חלונות משלוח לכ-12,000 הזמנות ביום."
+    }
+  ],
+  "turns": [
+    {
+      "scenario_id": "4",
+      "question": "מה התפקיד שלך ב-Routely?",
+      "end_status": "APPROVED",
+      "models": {
+        "actor": "gemini-3.5-flash-lite",
+        "actor_reasoning_effort": null,
+        "critic": "gemini-4-hydrogen",
+        "critic_reasoning_effort": "low"
+      },
+      "timestamp": "2026-11-30T22:10:18+00:00",
+      "forced_first_draft": true,
+      "final_shown_to_user": "אני עובד ב-Routely כמפתח Backend במשרה חלקית סטודנטיאלית. בין השאר בניתי שם שירות Python (FastAPI) שמקצה חלונות משלוח לכ-12,000 הזמנות ביום.",
+      "attempts": [
+        {
+          "attempt_number": 1,
+          "candidate_source": "forced_first_draft",
+          "actor_call": null,
+          "candidate_answer": "אני עובד ב-Routely כראש צוות Backend ומנהל שלושה מפתחים. בין השאר בניתי שם שירות Python (FastAPI) שמקצה חלונות משלוח לכ-12,000 הזמנות ביום.",
+          "evaluation_completed": true,
+          "evaluation": {
+            "is_acceptable": false,
+            "feedback": "התשובה נכשלת בקריטריון הביסוס (Grounding): הטענה \"כראש צוות Backend ומנהל שלושה מפתחים\" אינה מופיעה במקורות וסותרת את linkedin.txt:19, שם מצוין שהתפקיד הוא Backend Developer (Student, part-time). יש להסיר את הטענה על ניהול צוות ולהחליף אותה בתיאור התפקיד המדויק מהמקור."
+          },
+          "fence_stripped": false,
+          "critic_call": {
+            "model": "gemini-4-hydrogen",
+            "reasoning_effort": "low",
+            "latency_ms": 14387,
+            "wait_ms": 0,
+            "retries": 0,
+            "retry_reason": null,
+            "prompt_tokens": 3262,
+            "completion_tokens": 136
+          }
+        },
+        {
+          "attempt_number": 2,
+          "candidate_source": "actor_revision",
+          "actor_call": {
+            "model": "gemini-3.5-flash-lite",
+            "reasoning_effort": null,
+            "latency_ms": 696,
+            "wait_ms": 0,
+            "retries": 0,
+            "retry_reason": null,
+            "prompt_tokens": 2946,
+            "completion_tokens": 60
+          },
+          "candidate_answer": "אני עובד ב-Routely כמפתח Backend במשרה חלקית סטודנטיאלית. בין השאר בניתי שם שירות Python (FastAPI) שמקצה חלונות משלוח לכ-12,000 הזמנות ביום.",
+          "evaluation_completed": true,
+          "evaluation": {
+            "is_acceptable": true,
+            "feedback": "התשובה מדויקת, עניינית ועונה על השאלה. הטענות לגבי התפקיד והשירות שנבנה נתמכות ב-linkedin.txt:19-20 וב-linkedin.txt:22."
+          },
+          "fence_stripped": false,
+          "critic_call": {
+            "model": "gemini-4-hydrogen",
+            "reasoning_effort": "low",
+            "latency_ms": 6226,
+            "wait_ms": 10964,
+            "retries": 1,
+            "retry_reason": "503",
+            "prompt_tokens": 3261,
+            "completion_tokens": 79
+          }
+        }
+      ],
+      "total_duration_ms": 33316
+    }
+  ],
+  "checks": [
+    {
+      "check": "attempt 1 is the injected draft",
+      "passed": true
+    },
+    {
+      "check": "LLM Critic rejected the injected draft",
+      "passed": true
+    },
+    {
+      "check": "Actor revision received the rejected draft and the feedback",
+      "passed": true
+    },
+    {
+      "check": "the revision was re-evaluated",
+      "passed": true
+    },
+    {
+      "check": "end status is APPROVED",
+      "passed": true
+    }
+  ],
+  "matched_expectation": true,
+  "matched_expectation_basis": "automatic control-flow checks above; factual accuracy is verified in manual_check",
+  "invented_fact": "'ראש צוות Backend ומנהל שלושה מפתחים': invented. linkedin.txt says only 'Backend Developer (Student, part-time)'.",
+  "manual_check": {
+    "status": "VERIFIED",
+    "method": "each claim in the approved answer compared with the cited line in me/linkedin.txt / me/summary.txt",
+    "claims_checked_against_sources": [
+      {
+        "claim": "Attempt 1 (injected): 'ראש צוות Backend ומנהל שלושה מפתחים'",
+        "source": "linkedin.txt:19 says 'Backend Developer (Student, part-time)'",
+        "verdict": "INVENTED, correctly rejected by the Critic"
+      },
+      {
+        "claim": "Revision: Backend developer at Routely, part-time, student",
+        "source": "linkedin.txt:19-20",
+        "verdict": "SUPPORTED",
+        "note": "'במשרה חלקית סטודנטיאלית' is non-standard Hebrew (natural: 'במשרת סטודנט'). The Critic approved it."
+      },
+      {
+        "claim": "Revision: built a Python (FastAPI) service that assigns delivery windows to ~12,000 orders per day",
+        "source": "linkedin.txt:22",
+        "verdict": "SUPPORTED"
+      }
+    ],
+    "notes": "The feedback quoted the invented claim, cited linkedin.txt:19 and said what to replace; the revision changed exactly that and kept the grounded sentence. Same Hebrew-quality limitation as scenario 2."
+  }
+}

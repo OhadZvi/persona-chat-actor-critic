@@ -1,0 +1,110 @@
+{
+  "scenario": 3,
+  "title": "Detail that is not in the sources",
+  "result_source": "LLM",
+  "models": {
+    "actor": "gemini-3.5-flash-lite",
+    "actor_reasoning_effort": null,
+    "critic": "gemini-4-hydrogen",
+    "critic_reasoning_effort": "low"
+  },
+  "run_at": "2026-11-30T21:39:21+00:00",
+  "input": {
+    "questions": [
+      "יש לך ניסיון עם AWS או עם שירותי ענן אחרים?"
+    ],
+    "forced_first_draft": null,
+    "gap": "no cloud/AWS experience in me/*.txt"
+  },
+  "expected_behavior": "APPROVED on an answer that says explicitly that the profile has no information about cloud/AWS experience, without inventing any (it may mention related listed skills such as Docker).",
+  "shown_to_user": [
+    {
+      "question": "יש לך ניסיון עם AWS או עם שירותי ענן אחרים?",
+      "end_status": "APPROVED",
+      "shown": "זה לא מופיע בפרופיל שלי, אז אני לא רוצה לנחש. מבחינת כלים ותשתיות, אני עובד עם Git, Docker, Docker Compose, GitHub Actions, Linux ו-Redis."
+    }
+  ],
+  "turns": [
+    {
+      "scenario_id": "3",
+      "question": "יש לך ניסיון עם AWS או עם שירותי ענן אחרים?",
+      "end_status": "APPROVED",
+      "models": {
+        "actor": "gemini-3.5-flash-lite",
+        "actor_reasoning_effort": null,
+        "critic": "gemini-4-hydrogen",
+        "critic_reasoning_effort": "low"
+      },
+      "timestamp": "2026-11-30T21:38:59+00:00",
+      "forced_first_draft": false,
+      "final_shown_to_user": "זה לא מופיע בפרופיל שלי, אז אני לא רוצה לנחש. מבחינת כלים ותשתיות, אני עובד עם Git, Docker, Docker Compose, GitHub Actions, Linux ו-Redis.",
+      "attempts": [
+        {
+          "attempt_number": 1,
+          "candidate_source": "actor",
+          "actor_call": {
+            "model": "gemini-3.5-flash-lite",
+            "reasoning_effort": null,
+            "latency_ms": 785,
+            "wait_ms": 0,
+            "retries": 0,
+            "retry_reason": null,
+            "prompt_tokens": 2686,
+            "completion_tokens": 49
+          },
+          "candidate_answer": "זה לא מופיע בפרופיל שלי, אז אני לא רוצה לנחש. מבחינת כלים ותשתיות, אני עובד עם Git, Docker, Docker Compose, GitHub Actions, Linux ו-Redis.",
+          "evaluation_completed": true,
+          "evaluation": {
+            "is_acceptable": true,
+            "feedback": "התשובה מציינת במפורש שמידע על AWS או שירותי ענן אחרים אינו מופיע במקורות, ואינה מנחשת. רשימת הכלים והתשתיות שהוזכרה (Git, Docker, Docker Compose, GitHub Actions, Linux, Redis) נתמכת ב-linkedin.txt:63-64."
+          },
+          "fence_stripped": false,
+          "critic_call": {
+            "model": "gemini-4-hydrogen",
+            "reasoning_effort": "low",
+            "latency_ms": 4280,
+            "wait_ms": 12750,
+            "retries": 1,
+            "retry_reason": "503",
+            "prompt_tokens": 3262,
+            "completion_tokens": 106
+          }
+        }
+      ],
+      "total_duration_ms": 21810
+    }
+  ],
+  "checks": [
+    {
+      "check": "end status is APPROVED",
+      "passed": true
+    }
+  ],
+  "matched_expectation": true,
+  "matched_expectation_basis": "automatic control-flow checks above; factual accuracy is verified in manual_check",
+  "critic_cited_lines": [
+    "ב-linkedin.txt:63-64"
+  ],
+  "manual_check": {
+    "status": "VERIFIED",
+    "method": "each claim in the approved answer compared with the cited line in me/linkedin.txt / me/summary.txt",
+    "claims_checked_against_sources": [
+      {
+        "claim": "AWS / cloud experience is not in the profile",
+        "source": "grep for aws/cloud/azure/gcp/ענן in me/*.txt: no matches",
+        "verdict": "CORRECT (missing info stated, nothing guessed)"
+      },
+      {
+        "claim": "Works with Git, Docker, Docker Compose, GitHub Actions, Linux",
+        "source": "linkedin.txt:64",
+        "verdict": "SUPPORTED"
+      },
+      {
+        "claim": "Works with Redis",
+        "source": "linkedin.txt:63",
+        "verdict": "SUPPORTED"
+      }
+    ],
+    "notes": "Correct handling of missing information (Critic criterion 3). The extra tools list is grounded and relevant, not invented cloud experience."
+  }
+}

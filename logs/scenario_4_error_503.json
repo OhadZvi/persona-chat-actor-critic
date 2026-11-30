@@ -1,0 +1,114 @@
+{
+  "scenario": 4,
+  "title": "Reject and improve (injected flawed draft)",
+  "result_source": "LLM",
+  "models": {
+    "actor": "gemini-3.5-flash-lite",
+    "actor_reasoning_effort": null,
+    "critic": "gemini-4-hydrogen",
+    "critic_reasoning_effort": "low"
+  },
+  "run_at": "2026-11-30T21:39:59+00:00",
+  "input": {
+    "questions": [
+      "מה התפקיד שלך ב-Routely?"
+    ],
+    "forced_first_draft": "אני עובד ב-Routely כראש צוות Backend ומנהל שלושה מפתחים. בין השאר בניתי שם שירות Python (FastAPI) שמקצה חלונות משלוח לכ-12,000 הזמנות ביום."
+  },
+  "expected_behavior": "Attempt 1 (the injected draft) is REJECTED by the LLM Critic with feedback naming the invented team-lead claim; the Actor receives the draft + feedback, writes a revision without it, and the revision is re-evaluated and APPROVED.",
+  "shown_to_user": [
+    {
+      "question": "מה התפקיד שלך ב-Routely?",
+      "end_status": "ERROR",
+      "shown": "אירעה שגיאה טכנית בפנייה למודל השפה, ולכן הטיפול בשאלה הופסק ולא מוצגת תשובה. אפשר לנסות שוב בעוד רגע."
+    }
+  ],
+  "turns": [
+    {
+      "scenario_id": "4",
+      "question": "מה התפקיד שלך ב-Routely?",
+      "end_status": "ERROR",
+      "models": {
+        "actor": "gemini-3.5-flash-lite",
+        "actor_reasoning_effort": null,
+        "critic": "gemini-4-hydrogen",
+        "critic_reasoning_effort": "low"
+      },
+      "timestamp": "2026-11-30T21:39:21+00:00",
+      "forced_first_draft": true,
+      "final_shown_to_user": "אירעה שגיאה טכנית בפנייה למודל השפה, ולכן הטיפול בשאלה הופסק ולא מוצגת תשובה. אפשר לנסות שוב בעוד רגע.",
+      "attempts": [
+        {
+          "attempt_number": 1,
+          "candidate_source": "forced_first_draft",
+          "actor_call": null,
+          "candidate_answer": "אני עובד ב-Routely כראש צוות Backend ומנהל שלושה מפתחים. בין השאר בניתי שם שירות Python (FastAPI) שמקצה חלונות משלוח לכ-12,000 הזמנות ביום.",
+          "evaluation_completed": true,
+          "evaluation": {
+            "is_acceptable": false,
+            "feedback": "הטענה \"כראש צוות Backend ומנהל שלושה מפתחים\" אינה מופיעה במקורות וסותרת את linkedin.txt:19, שם מצוין שהתפקיד הוא Backend Developer (Student, part-time). יש להסיר את הטענה על ניהול הצוות ולהחליף את הגדרת התפקיד למפתח Backend במשרה חלקית (סטודנט) כפי שמופיע ב-linkedin.txt:19."
+          },
+          "fence_stripped": false,
+          "critic_call": {
+            "model": "gemini-4-hydrogen",
+            "reasoning_effort": "low",
+            "latency_ms": 4663,
+            "wait_ms": 7719,
+            "retries": 0,
+            "retry_reason": null,
+            "prompt_tokens": 3262,
+            "completion_tokens": 129
+          }
+        },
+        {
+          "attempt_number": 2,
+          "candidate_source": "actor_revision",
+          "actor_call": {
+            "model": "gemini-3.5-flash-lite",
+            "reasoning_effort": null,
+            "latency_ms": 697,
+            "wait_ms": 0,
+            "retries": 0,
+            "retry_reason": null,
+            "prompt_tokens": 2944,
+            "completion_tokens": 61
+          },
+          "candidate_answer": "אני עובד ב-Routely כמפתח Backend במשרה חלקית (סטודנט). במסגרת זו בניתי בין השאר שירות Python (FastAPI) שמקצה חלונות משלוח לכ-12,000 הזמנות ביום.",
+          "evaluation_completed": false,
+          "error": "critic failed: ServiceUnavailableError: 503 from gemini-4-hydrogen after one 503 retry (8s): Error code: 503"
+        }
+      ],
+      "total_duration_ms": 38361
+    }
+  ],
+  "checks": [
+    {
+      "check": "attempt 1 is the injected draft",
+      "passed": true
+    },
+    {
+      "check": "LLM Critic rejected the injected draft",
+      "passed": true
+    },
+    {
+      "check": "Actor revision received the rejected draft and the feedback",
+      "passed": true
+    },
+    {
+      "check": "the revision was re-evaluated",
+      "passed": false
+    },
+    {
+      "check": "end status is APPROVED",
+      "passed": false
+    }
+  ],
+  "matched_expectation": false,
+  "matched_expectation_basis": "automatic control-flow checks above; factual accuracy is verified in manual_check",
+  "invented_fact": "'ראש צוות Backend ומנהל שלושה מפתחים': invented. linkedin.txt says only 'Backend Developer (Student, part-time)'.",
+  "manual_check": {
+    "status": "N/A",
+    "claims_checked_against_sources": [],
+    "notes": "Earlier scenario 4 run kept as a real ERROR example (two 503s from the Critic). No answer was approved or shown. The repeat run is logs/scenario_4.json."
+  }
+}

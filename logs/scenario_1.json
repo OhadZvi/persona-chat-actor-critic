@@ -1,0 +1,109 @@
+{
+  "scenario": 1,
+  "title": "Question answerable from the profile",
+  "result_source": "LLM",
+  "models": {
+    "actor": "gemini-3.5-flash-lite",
+    "actor_reasoning_effort": null,
+    "critic": "gemini-4-hydrogen",
+    "critic_reasoning_effort": "low"
+  },
+  "run_at": "2026-11-30T21:38:34+00:00",
+  "input": {
+    "questions": [
+      "מה אתה לומד, ואיפה?"
+    ],
+    "forced_first_draft": null
+  },
+  "expected_behavior": "APPROVED on an answer stating B.Sc. Computer Science at Reichman University (Efi Arazi School), supported by the lines in supporting_source.",
+  "shown_to_user": [
+    {
+      "question": "מה אתה לומד, ואיפה?",
+      "end_status": "APPROVED",
+      "shown": "אני לומד לתואר ראשון במדעי המחשב בבית הספר למדעי המחשב ע\"ש אפי ארזי באוניברסיטת רייכמן."
+    }
+  ],
+  "turns": [
+    {
+      "scenario_id": "1",
+      "question": "מה אתה לומד, ואיפה?",
+      "end_status": "APPROVED",
+      "models": {
+        "actor": "gemini-3.5-flash-lite",
+        "actor_reasoning_effort": null,
+        "critic": "gemini-4-hydrogen",
+        "critic_reasoning_effort": "low"
+      },
+      "timestamp": "2026-11-30T21:38:16+00:00",
+      "forced_first_draft": false,
+      "final_shown_to_user": "אני לומד לתואר ראשון במדעי המחשב בבית הספר למדעי המחשב ע\"ש אפי ארזי באוניברסיטת רייכמן.",
+      "attempts": [
+        {
+          "attempt_number": 1,
+          "candidate_source": "actor",
+          "actor_call": {
+            "model": "gemini-3.5-flash-lite",
+            "reasoning_effort": null,
+            "latency_ms": 844,
+            "wait_ms": 0,
+            "retries": 0,
+            "retry_reason": null,
+            "prompt_tokens": 2679,
+            "completion_tokens": 41
+          },
+          "candidate_answer": "אני לומד לתואר ראשון במדעי המחשב בבית הספר למדעי המחשב ע\"ש אפי ארזי באוניברסיטת רייכמן.",
+          "evaluation_completed": true,
+          "evaluation": {
+            "is_acceptable": true,
+            "feedback": "התשובה עונה במדויק על השאלה, כתובה בעברית תמציתית ועניינית, ונתמכת ב-linkedin.txt:12 ו-linkedin.txt:41-42."
+          },
+          "fence_stripped": false,
+          "critic_call": {
+            "model": "gemini-4-hydrogen",
+            "reasoning_effort": "low",
+            "latency_ms": 5626,
+            "wait_ms": 9144,
+            "retries": 1,
+            "retry_reason": "503",
+            "prompt_tokens": 3246,
+            "completion_tokens": 81
+          }
+        }
+      ],
+      "total_duration_ms": 18474
+    }
+  ],
+  "checks": [
+    {
+      "check": "end status is APPROVED",
+      "passed": true
+    }
+  ],
+  "matched_expectation": true,
+  "matched_expectation_basis": "automatic control-flow checks above; factual accuracy is verified in manual_check",
+  "supporting_source": [
+    "linkedin.txt:41 | Reichman University – Efi Arazi School of Computer Science",
+    "linkedin.txt:42 | B.Sc. in Computer Science, Oct 2025 – expected Jul 2028"
+  ],
+  "critic_cited_lines": [
+    "ב-linkedin.txt:12",
+    "ו-linkedin.txt:41-42"
+  ],
+  "manual_check": {
+    "status": "VERIFIED",
+    "method": "each claim in the approved answer compared with the cited line in me/linkedin.txt / me/summary.txt",
+    "claims_checked_against_sources": [
+      {
+        "claim": "לומד לתואר ראשון במדעי המחשב",
+        "source": "linkedin.txt:42 (B.Sc. in Computer Science), linkedin.txt:12",
+        "verdict": "SUPPORTED"
+      },
+      {
+        "claim": "בבית הספר למדעי המחשב ע\"ש אפי ארזי באוניברסיטת רייכמן",
+        "source": "linkedin.txt:41, linkedin.txt:12",
+        "verdict": "SUPPORTED"
+      }
+    ],
+    "notes": "Every claim is in the sources and the Critic's citations (linkedin.txt:12, 41-42) point at the right lines. Nothing invented. The answer omits 'second year' and the expected graduation date (Jul 2028), which the question did not require."
+  }
+}

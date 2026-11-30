@@ -121,14 +121,45 @@ The tests use fake Actor/Critic/LLM clients and block all network access.
 
 ## Models and settings used
 
-The models and reasoning-effort settings come from `.env` and are recorded in every audit-log entry (`models`),
-together with each call's latency. The final values used for the submitted scenario logs will be listed here.
+All models are Google Gemini, free tier, called through the OpenAI-compatible endpoint. Each audit entry records
+the models it used (`models`) and each call's latency.
+
+| Setting | Scenario runs (`logs/scenario_*.json`) | Screenshots (`docs/screenshots/`) |
+|---|---|---|
+| Actor model | `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` |
+| Actor `reasoning_effort` | not sent (model default) | not sent |
+| Critic model | `gemini-4-hydrogen` | `gemini-3.5-flash-lite` * |
+| Critic `reasoning_effort` | `low` | `low` |
+| Critic output | `response_format: json_schema` (strict, from `Evaluation`) | same |
+| Temperature / max tokens | not sent (provider defaults) | same |
+| Attempts per question | 3 (`MAX_ATTEMPTS`) | 3 |
+| Pacing | 12 s between hydrogen calls, 4 s between flash-lite calls | 4 s |
+| Retries | at most 1 per call (429: server delay ≤ 60 s; 503: 8 s) | same |
+
+\* `gemini-4-hydrogen` allows only 20 requests a day on the free tier, and the scenario runs used them up.
+The screenshots were therefore taken with the Critic overridden for that session only:
+`CRITIC_MODEL=gemini-3.5-flash-lite uv run python app.py`.
+Scenario 5 uses `MockRejectingCritic` in place of an LLM Critic, by design.
+
+## Submission contents
+
+| Item (assignment Part E) | Where |
+|---|---|
+| Code, Actor and Critic prompts | `app.py`, `persona/`; prompts in `persona/prompts.py` |
+| Background files (sample profile) | `me/linkedin.txt`, `me/summary.txt` |
+| Dependencies, env example | `pyproject.toml`, `uv.lock`, `requirements.txt`, `.env.example` |
+| Run instructions | this README |
+| Scenario logs (input, attempts, output, expected vs actual, manual check) | `logs/scenario_1.json` … `logs/scenario_5.json` |
+| Extra log: a real technical-error exit | `logs/scenario_4_error_503.json` (an earlier scenario 4 run stopped by two 503s) |
+| Screenshots | `docs/screenshots/` |
+| Architecture diagram | `docs/architecture.md`, `docs/architecture.png` |
+| Report | [`docs/report.md`](docs/report.md) |
 
 ## Project layout
 
 ```
 persona/config.py     env settings, MAX_ATTEMPTS = 3, per-model RPM table
-persona/llm.py        OpenAI-SDK wrapper: pacing, one bounded 429 retry, latency
+persona/llm.py        OpenAI-SDK wrapper: pacing, one bounded 429/503 retry, latency
 persona/sources.py    loads me/*.txt (line-numbered for traceable citations)
 persona/prompts.py    ACTOR_SYSTEM, CRITIC_SYSTEM and message builders
 persona/actor.py      generate(): one Actor call
@@ -136,6 +167,7 @@ persona/critic.py     Evaluation (Pydantic), evaluate(), MockRejectingCritic
 persona/loop.py       run_turn(): the Actor–Critic loop, APPROVED / EXHAUSTED / ERROR
 persona/audit_log.py  JSON audit-log writer
 tests/                pytest suite (no network)
+scenarios/            run_scenarios.py: the five Part D scenarios
 ```
 
 Dependencies are managed with uv. After any change, regenerate `requirements.txt` with:
